@@ -69,7 +69,7 @@ O programa pede apenas o escopo `drive.file`, limitado aos arquivos que ele mesm
 
 ```powershell
 mvn package
-java -jar target\esus-backup-transfer-1.0.0.jar
+java -jar target\esus-backup-transfer-<versão>.jar
 ```
 
 ### Gerar o pacote ZIP

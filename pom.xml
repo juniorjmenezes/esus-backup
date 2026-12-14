@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>br.gov.esus</groupId>
     <artifactId>esus-backup-transfer</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <name>e-SUS Backup Transfer</name>
     <description>Aplicativo Windows para copiar backups do e-SUS para rede ou Google Drive.</description>
 

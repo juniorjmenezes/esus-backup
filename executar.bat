@@ -1,11 +1,15 @@
 @echo off
 setlocal
 
-set "APP_JAR=%~dp0target\esus-backup-transfer-1.0.0.jar"
+rem Usa o JAR gerado pelo Maven, qualquer que seja a versao (ignora o *-shaded.jar).
+set "APP_JAR="
+for %%F in ("%~dp0target\esus-backup-transfer-*.jar") do (
+    echo %%~nxF | findstr /i /c:"-shaded" >nul || set "APP_JAR=%%~fF"
+)
 set "JAVA_EXE="
 
-if not exist "%APP_JAR%" (
-    echo JAR nao encontrado: "%APP_JAR%"
+if not defined APP_JAR (
+    echo JAR nao encontrado em "%~dp0target". Rode "mvn package" antes.
     pause
     exit /b 1
 )
