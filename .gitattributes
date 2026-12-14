@@ -10,3 +10,4 @@
 *.ico binary
 *.exe binary
 *.jar binary
+*.txt text eol=crlf

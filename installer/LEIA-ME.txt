@@ -1,0 +1,50 @@
+e-SUS Backup
+============
+
+Gera o backup do banco de dados do e-SUS e envia a cópia para uma pasta de rede,
+NAS ou Google Drive. O backup também pode ser agendado para todos os dias.
+
+Não precisa instalar: o Java já vem incluído.
+
+
+COMO USAR
+---------
+
+1. Mova a pasta "eSUS Backup" para um local definitivo, por exemplo:
+      C:\eSUS Backup
+   ou  Documentos\eSUS Backup
+   (Não deixe em Downloads nem na pasta temporária: o backup agendado usa
+   este local e para de funcionar se a pasta for movida ou apagada.)
+
+2. Abra o arquivo "eSUS Backup.exe".
+
+3. Dica: clique com o botão direito em "eSUS Backup.exe" e escolha
+   "Mostrar mais opções > Enviar para > Área de trabalho (criar atalho)".
+
+Se aparecer "O Windows protegeu o computador", clique em
+"Mais informações" e depois em "Executar assim mesmo".
+
+
+ATUALIZAR PARA UMA NOVA VERSÃO
+------------------------------
+
+Feche o programa e substitua o conteúdo da pasta pelo da nova versão, no mesmo
+local. As configurações e o agendamento são mantidos.
+
+
+REMOVER O PROGRAMA
+------------------
+
+1. Abra o programa e, na aba "Agendamento diário", clique em
+   "Remover agendamento" (se houver um agendamento ativo).
+2. Feche o programa e apague a pasta "eSUS Backup".
+
+O histórico e as cópias locais de backup ficam em %APPDATA%\eSUSBackupTransfer
+e podem ser apagados manualmente, se desejar.
+
+
+Mais informações, código-fonte e novas versões:
+https://github.com/juniorjmenezes/esus-backup
+
+Desenvolvido por Júnior Menezes. Licença MIT.
+Gostou? Apoie o projeto com um PIX: juniorjmenezes@gmail.com

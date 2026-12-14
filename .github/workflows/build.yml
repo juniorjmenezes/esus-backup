@@ -1,6 +1,6 @@
 name: Build
 
-# Gera o instalador em toda alteração; ao enviar uma tag "v*", publica a versão em Releases.
+# Gera o pacote ZIP em toda alteração; ao enviar uma tag "v*", publica a versão em Releases.
 on:
   push:
     branches: [main]
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  installer:
+  package:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,28 +24,21 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Inno Setup 6
+      - name: Gerar pacote ZIP
         shell: pwsh
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-            choco install innosetup --no-progress -y
-          }
+        run: ./build.ps1
 
-      - name: Gerar instalador
-        shell: pwsh
-        run: ./build-installer.ps1
-
-      - name: Guardar instalador
-        id: upload-installer
+      - name: Guardar pacote
+        id: upload-package
         uses: actions/upload-artifact@v4
         with:
-          name: eSUS-Backup-Setup
-          path: dist/*.exe
+          name: eSUS-Backup
+          path: dist/*.zip
           if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: installer
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,7 +47,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: eSUS-Backup-Setup
+          name: eSUS-Backup
           path: dist
 
       - name: Publicar versão
@@ -65,4 +58,4 @@ jobs:
           version="${TAG#v}"
           notes="installer/release-notes-${version}.md"
           if [ -f "$notes" ]; then notes_arg=(--notes-file "$notes"); else notes_arg=(--generate-notes); fi
-          gh release create "$TAG" dist/*.exe --title "e-SUS Backup ${version}" "${notes_arg[@]}"
+          gh release create "$TAG" dist/*.zip --title "e-SUS Backup ${version}" "${notes_arg[@]}"

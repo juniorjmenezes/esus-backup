@@ -1,13 +1,14 @@
-# Gera o instalador do e-SUS Backup: dist\eSUS-Backup-Setup-<versao>.exe
+# Gera o pacote portatil do e-SUS Backup: dist\eSUS-Backup-<versao>.zip
 #
 # Etapas: (1) compila o JAR com Maven, (2) monta o programa com Java embutido (jpackage),
-# (3) empacota o instalador com o Inno Setup 6.
+# (3) compacta a pasta do programa e o LEIA-ME em um ZIP. Nao ha instalador: o usuario
+# extrai a pasta e abre "eSUS Backup.exe".
 #
 # Uso (PowerShell, na pasta do projeto):
-#   powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+#   powershell -ExecutionPolicy Bypass -File .\build.ps1
 #
-# Requisitos: JDK 17+ (com jpackage), Maven 3.8+ e Inno Setup 6.
-# Os caminhos sao detectados automaticamente; para forcar, defina JAVA_HOME, MAVEN_HOME ou ISCC.
+# Requisitos: JDK 17+ (com jpackage) e Maven 3.8+.
+# Os caminhos sao detectados automaticamente; para forcar, defina JAVA_HOME ou MAVEN_HOME.
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -15,7 +16,7 @@ Set-Location $root
 
 function Find-Tool([string]$label, [string[]]$candidates) {
     foreach ($c in $candidates) {
-        if ($c -and (Test-Path $c)) { return (Resolve-Path $c).Path }
+        if ($c -and (Test-Path $c)) { return (Resolve-Path $c | Select-Object -First 1).Path }
     }
     throw "$label nao encontrado. Verifique a instalacao ou defina a variavel de ambiente correspondente."
 }
@@ -33,16 +34,10 @@ $mvn = Find-Tool 'Maven' @(
     "$env:LOCALAPPDATA\Programs\Apache-Maven-3.10.3\bin\mvn.cmd",
     $((Get-Command mvn.cmd -ErrorAction SilentlyContinue).Source)
 )
-$iscc = Find-Tool 'Inno Setup 6 (ISCC.exe)' @(
-    $env:ISCC,
-    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
-)
 
 # Versao lida do pom.xml (unica fonte).
 $version = ([xml](Get-Content "$root\pom.xml" -Raw)).project.version
-if ($version -notmatch '^\d+(\.\d+){0,3}$') { throw "Versao '$version' do pom.xml precisa ser numerica (ex.: 1.0.0) para o instalador." }
+if ($version -notmatch '^\d+(\.\d+){0,3}$') { throw "Versao '$version' do pom.xml precisa ser numerica (ex.: 1.0.0)." }
 Write-Host "==> e-SUS Backup $version" -ForegroundColor Cyan
 
 # 1) JAR com dependencias. Usa o repositorio local em target\maven-repository quando existir (modo offline).
@@ -55,7 +50,7 @@ $jar = "esus-backup-transfer-$version.jar"
 if (-not (Test-Path "$root\target\$jar")) { throw "JAR nao encontrado: target\$jar" }
 
 # 2) Programa com Java reduzido embutido.
-$work = "$root\target\installer"
+$work = "$root\target\package"
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }
 New-Item -ItemType Directory -Force "$work\input" | Out-Null
 Copy-Item "$root\target\$jar" "$work\input\"
@@ -74,6 +69,7 @@ Write-Host "==> Montando o programa com Java embutido (jpackage)..." -Foreground
     --app-version $version `
     --vendor 'Junior Menezes' `
     --description 'Gera e envia backups do e-SUS' `
+    --copyright 'Junior Menezes - Licenca MIT' `
     --icon "$root\backup-postgres.ico" `
     --input "$work\input" `
     --main-jar $jar `
@@ -81,14 +77,32 @@ Write-Host "==> Montando o programa com Java embutido (jpackage)..." -Foreground
     --add-modules $modules `
     --jlink-options '--strip-debug --no-man-pages --no-header-files --compress=2' `
     --java-options '-Dfile.encoding=UTF-8' `
-    --dest "$work\app-image"
+    --dest "$work\image"
 if ($LASTEXITCODE -ne 0) { throw "Falha no jpackage." }
 
-# 3) Instalador.
-Write-Host "==> Gerando o instalador (Inno Setup)..." -ForegroundColor Cyan
-New-Item -ItemType Directory -Force "$root\dist" | Out-Null
-& $iscc /Q "/DAppVersion=$version" "/DAppImageDir=$work\app-image\eSUS Backup" "/DOutputDir=$root\dist" "$root\installer\esus-backup.iss"
-if ($LASTEXITCODE -ne 0) { throw "Falha no Inno Setup." }
+# 3) ZIP com a pasta "eSUS Backup" (programa + LEIA-ME + licenca).
+Write-Host "==> Gerando o ZIP..." -ForegroundColor Cyan
+$appDir = "$work\image\eSUS Backup"
+Copy-Item "$root\installer\LEIA-ME.txt" "$appDir\LEIA-ME.txt"
+Copy-Item "$root\LICENSE" "$appDir\LICENSE.txt"
 
-$setup = Get-Item "$root\dist\eSUS-Backup-Setup-$version.exe"
-Write-Host ("==> Pronto: {0} ({1:N1} MB)" -f $setup.FullName, ($setup.Length / 1MB)) -ForegroundColor Green
+New-Item -ItemType Directory -Force "$root\dist" | Out-Null
+$zip = "$root\dist\eSUS-Backup-$version.zip"
+if (Test-Path $zip) { Remove-Item -Force $zip }
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+# Entradas com "/" (padrao ZIP) dentro da pasta "eSUS Backup". O ZipFile.CreateFromDirectory do
+# Windows PowerShell 5.1 grava "\", que alguns descompactadores nao reconhecem como pastas.
+$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    $baseLength = (Resolve-Path $appDir).Path.Length + 1
+    foreach ($file in Get-ChildItem $appDir -Recurse -File) {
+        $entryName = 'eSUS Backup/' + $file.FullName.Substring($baseLength).Replace('\', '/')
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entryName,
+            [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+} finally {
+    $archive.Dispose()
+}
+
+$item = Get-Item $zip
+Write-Host ("==> Pronto: {0} ({1:N1} MB)" -f $item.FullName, ($item.Length / 1MB)) -ForegroundColor Green

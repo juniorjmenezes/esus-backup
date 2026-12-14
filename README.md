@@ -4,15 +4,23 @@ Programa para Windows que gera o backup do banco de dados do **e-SUS** e envia a
 
 ## ⬇️ Baixar
 
-**[Baixar a versão mais recente](https://github.com/juniorjmenezes/esus-backup/releases/latest)**: na página que abrir, clique em `eSUS-Backup-Setup-<versão>.exe`, em *Assets*.
+**[Baixar a versão mais recente](https://github.com/juniorjmenezes/esus-backup/releases/latest)**: na página que abrir, clique em `eSUS-Backup-<versão>.zip`, em *Assets*.
 
-### Como instalar
+### Como usar o programa baixado
 
-1. Execute o instalador baixado e siga o assistente. Não é preciso ter o Java instalado nem senha de administrador.
-2. Se aparecer **"O Windows protegeu o computador"** (SmartScreen), clique em **Mais informações › Executar assim mesmo**.
+Não precisa instalar nada: o Java já vem incluído.
+
+1. Clique com o botão direito no ZIP baixado e escolha **Extrair tudo…**.
+2. Mova a pasta **eSUS Backup** para um local definitivo, como `C:\eSUS Backup` ou `Documentos\eSUS Backup`. Não deixe em *Downloads*: o backup agendado usa esse local e para de funcionar se a pasta for movida ou apagada.
+3. Abra **eSUS Backup.exe**. Para criar um atalho, clique com o botão direito nele e escolha *Mostrar mais opções › Enviar para › Área de trabalho (criar atalho)*.
+4. Se aparecer **"O Windows protegeu o computador"** (SmartScreen), clique em **Mais informações › Executar assim mesmo**.
+
+**Atualizar:** feche o programa e substitua o conteúdo da pasta pelo da nova versão, no mesmo local. Configurações e agendamento são mantidos.
+
+**Remover:** se houver agendamento, clique em *Remover agendamento* na aba *Agendamento diário*. Depois feche o programa e apague a pasta.
 
 > **Erro 4551 — "Uma política de Controle de Aplicativo bloqueou este arquivo"**
-> Aparece em computadores com o *Controle Inteligente de Aplicativos* do Windows 11 ativado, porque o instalador ainda não tem assinatura digital. Nesses computadores não há como contornar o bloqueio, e **não é recomendável desligar essa proteção** (depois de desligada, ela só volta reinstalando o Windows). Estamos providenciando a assinatura digital; acompanhe as próximas versões.
+> Pode aparecer em computadores com o *Controle Inteligente de Aplicativos* do Windows 11 ativado, porque o programa ainda não tem assinatura digital. **Não é recomendável desligar essa proteção**: depois de desligada, ela só volta reinstalando o Windows. A assinatura digital está sendo providenciada; acompanhe as próximas versões.
 
 ### Requisitos
 
@@ -49,14 +57,13 @@ O programa pede apenas o escopo `drive.file`, limitado aos arquivos que ele mesm
 - A senha do banco é lida do arquivo de configuração local do e-SUS (`C:\Program Files\e-SUS\webserver\config\application.properties`) na hora do uso e não é incorporada ao programa.
 - As senhas usadas pelo agendamento ficam protegidas pelo próprio Windows (DPAPI), para este usuário e este computador, e não são gravadas nas preferências. A senha de rede informada em *Definições* fica apenas na memória enquanto o programa está aberto.
 - O token do Google fica em `%USERPROFILE%\.esus-backup-transfer\tokens`.
-- Na desinstalação, o agendamento e as senhas protegidas são removidos; o histórico (`%APPDATA%\eSUSBackupTransfer`) e as cópias locais de backup são mantidos.
+- *Remover agendamento* apaga a tarefa do Windows e as senhas protegidas. O histórico e as cópias locais de backup ficam em `%APPDATA%\eSUSBackupTransfer` e podem ser apagados manualmente.
 
 ## Para desenvolvedores
 
 ### Requisitos
 
-- JDK 17 ou superior e Maven 3.8 ou superior
-- Para gerar o instalador: também o [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+- JDK 17 ou superior (com `jpackage`) e Maven 3.8 ou superior
 
 ### Compilar e executar
 
@@ -65,17 +72,15 @@ mvn package
 java -jar target\esus-backup-transfer-1.0.0.jar
 ```
 
-### Gerar o instalador
+### Gerar o pacote ZIP
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-O script compila o JAR, monta o programa com um Java reduzido embutido (`jpackage`) e gera `dist\eSUS-Backup-Setup-<versão>.exe`. A versão vem do `pom.xml`, e o ícone é o `backup-postgres.ico` da raiz. JDK, Maven e Inno Setup são localizados automaticamente (ou pelas variáveis `JAVA_HOME`, `MAVEN_HOME` e `ISCC`).
+O script compila o JAR, monta o programa com um Java reduzido embutido (`jpackage`) e gera `dist\eSUS-Backup-<versão>.zip`, com a pasta *eSUS Backup*, o [LEIA-ME](installer/LEIA-ME.txt) e a licença. A versão vem do `pom.xml`, e o ícone é o `backup-postgres.ico` da raiz. JDK e Maven são localizados automaticamente (ou pelas variáveis `JAVA_HOME` e `MAVEN_HOME`).
 
-O instalador fica em português, instala por usuário sem pedir senha de administrador (quem tiver permissão pode instalar para todos), cria atalhos e atualiza a versão anterior mantendo as configurações.
-
-O GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) gera o instalador a cada alteração e, quando uma tag `v*` é enviada, publica a versão em *Releases*.
+O GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) gera o ZIP a cada alteração e, quando uma tag `v*` é enviada, publica a versão em *Releases*, com as notas de `installer/release-notes-<versão>.md`.
 
 ## Licença
 

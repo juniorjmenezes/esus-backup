@@ -24,7 +24,7 @@ final class WindowsTaskScheduler {
         String command;
         String arguments;
         Path workingDirectory;
-        // Instalado pelo instalador (jpackage): o executável do programa tem caminho fixo entre versões.
+        // Pacote do jpackage (ZIP): agenda o próprio executável do programa, cujo caminho não muda entre versões.
         String launcher = System.getProperty("jpackage.app-path", "");
         if (!launcher.isBlank() && Files.isRegularFile(Path.of(launcher))) {
             command = launcher;
