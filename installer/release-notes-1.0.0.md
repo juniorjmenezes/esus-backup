@@ -8,6 +8,8 @@ Programa para Windows que gera o backup do banco de dados do e-SUS e envia a có
 2. Execute o arquivo e siga o assistente. Não é preciso ter o Java instalado nem senha de administrador.
 3. Se aparecer a mensagem **"O Windows protegeu o computador"**, clique em **Mais informações › Executar assim mesmo**. O aviso aparece porque o instalador ainda não tem assinatura digital.
 
+> **Erro 4551 ("Uma política de Controle de Aplicativo bloqueou este arquivo"):** aparece em computadores com o *Controle Inteligente de Aplicativos* do Windows 11 ativado. Nesses computadores ainda não é possível instalar esta versão; a assinatura digital está sendo providenciada. Não desligue essa proteção: depois de desligada, ela só volta reinstalando o Windows.
+
 ### O que o programa faz
 
 - Gera o backup do banco do e-SUS com um clique e guarda uma cópia neste computador.

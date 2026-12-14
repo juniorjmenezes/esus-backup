@@ -1,71 +1,86 @@
-# e-SUS Backup Transfer
+# e-SUS Backup
 
-Aplicativo desktop Java para enviar um arquivo/pasta de backup já existente ou gerar um backup PostgreSQL do e-SUS e enviá-lo para uma pasta local, unidade mapeada/UNC, NAS ou Google Drive. A geração usa `pg_dump`; o aplicativo não executa a rotina de backup da interface original do e-SUS.
+Programa para Windows que gera o backup do banco de dados do **e-SUS** e envia a cópia para uma **pasta de rede, NAS ou Google Drive**. O backup também pode ser **agendado para rodar todos os dias**.
 
-## Requisitos
+## ⬇️ Baixar
 
-- Windows 10/11 (64 bits)
-- Pelo instalador: nada além disso (o Java já vem incluído)
-- Para compilar: JDK 17 ou superior e Maven 3.8 ou superior
+**[Baixar a versão mais recente](https://github.com/juniorjmenezes/esus-backup/releases/latest)**: na página que abrir, clique em `eSUS-Backup-Setup-<versão>.exe`, em *Assets*.
+
+### Como instalar
+
+1. Execute o instalador baixado e siga o assistente. Não é preciso ter o Java instalado nem senha de administrador.
+2. Se aparecer **"O Windows protegeu o computador"** (SmartScreen), clique em **Mais informações › Executar assim mesmo**.
+
+> **Erro 4551 — "Uma política de Controle de Aplicativo bloqueou este arquivo"**
+> Aparece em computadores com o *Controle Inteligente de Aplicativos* do Windows 11 ativado, porque o instalador ainda não tem assinatura digital. Nesses computadores não há como contornar o bloqueio, e **não é recomendável desligar essa proteção** (depois de desligada, ela só volta reinstalando o Windows). Estamos providenciando a assinatura digital; acompanhe as próximas versões.
+
+### Requisitos
+
+- Windows 10 ou 11 (64 bits), no computador onde o e-SUS está instalado.
+
+## Como usar
+
+**1. Escolha o destino**, no quadro *Para onde enviar os backups*, no alto da janela. Ele vale para todas as abas.
+
+- **NAS / Unidade de rede:** uma unidade mapeada (`Z:\Backups`) ou um caminho de rede (`\\servidor\compartilhamento\Backups`). Para entrar com outro usuário, informe usuário e senha em **Definições › Usuário e senha da rede**; sem isso, é usado o login atual do Windows.
+- **Google Drive:** veja [Configurar o Google Drive](#configurar-o-google-drive).
+
+**2. Escolha a tarefa** em uma das abas:
+
+- **Gerar backup agora:** gera o backup do banco do e-SUS com `pg_dump`, guarda uma cópia neste computador e envia outra ao destino. O programa localiza a instalação do e-SUS e a senha do banco automaticamente; se não conseguir, marque *Mostrar configurações do banco de dados* e informe os dados (padrão: banco `esus`, porta `5433`, usuário `postgres`). O serviço PostgreSQL do e-SUS precisa estar ativo.
+- **Enviar backup existente:** envia um arquivo ou uma pasta de backup que já existe. Você também pode arrastá-lo para a janela.
+- **Agendamento diário:** escolha o horário e clique em **Salvar agendamento diário**. O Agendador de Tarefas do Windows executa o backup todos os dias, com este usuário do Windows; o computador precisa estar ligado e o usuário conectado. O botão **Ver histórico** abre o registro das execuções.
+
+**3. Acompanhe** o andamento no quadro inferior. Cada envio cria no destino uma pasta com a data e a hora; os arquivos originais não são alterados.
+
+## Configurar o Google Drive
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie ou selecione um projeto e ative a **Google Drive API**.
+2. Configure a tela de consentimento OAuth e crie um ID do cliente do tipo **Aplicativo para computador (Desktop app)**.
+3. Baixe o JSON do cliente OAuth e selecione esse arquivo no programa.
+4. No primeiro envio, o navegador será aberto para você autorizar a conta Google. Faça isso antes de agendar backups para o Drive.
+5. Opcionalmente, informe o ID de uma pasta do Drive para usá-la como pasta pai; sem ele, a pasta do backup é criada na raiz do *Meu Drive*.
+
+O programa pede apenas o escopo `drive.file`, limitado aos arquivos que ele mesmo cria.
+
+## Privacidade e segurança
+
+- O programa não envia nenhuma informação a outros sistemas, exceto quando o usuário pede: o backup vai somente para o destino escolhido (pasta de rede, NAS ou a conta do Google Drive autorizada pelo próprio usuário).
+- A senha do banco é lida do arquivo de configuração local do e-SUS (`C:\Program Files\e-SUS\webserver\config\application.properties`) na hora do uso e não é incorporada ao programa.
+- As senhas usadas pelo agendamento ficam protegidas pelo próprio Windows (DPAPI), para este usuário e este computador, e não são gravadas nas preferências. A senha de rede informada em *Definições* fica apenas na memória enquanto o programa está aberto.
+- O token do Google fica em `%USERPROFILE%\.esus-backup-transfer\tokens`.
+- Na desinstalação, o agendamento e as senhas protegidas são removidos; o histórico (`%APPDATA%\eSUSBackupTransfer`) e as cópias locais de backup são mantidos.
+
+## Para desenvolvedores
+
+### Requisitos
+
+- JDK 17 ou superior e Maven 3.8 ou superior
 - Para gerar o instalador: também o [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
-## Gerar o instalador
-
-No PowerShell, dentro desta pasta:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
-```
-
-O script compila o JAR, monta o programa com um Java reduzido embutido (`jpackage`) e gera `dist\eSUS-Backup-Setup-<versão>.exe` (cerca de 45 MB). A versão vem do `pom.xml`; o ícone é o `backup-postgres.ico` da raiz. JDK, Maven e Inno Setup são localizados automaticamente (ou pelas variáveis `JAVA_HOME`, `MAVEN_HOME` e `ISCC`).
-
-O instalador, em português:
-
-- instala por usuário, sem pedir senha de administrador (quem tiver permissão pode escolher instalar para todos);
-- cria atalhos no Menu Iniciar e, opcionalmente, na Área de Trabalho;
-- atualiza a versão anterior quando executado de novo (mantém configurações e agendamento);
-- na desinstalação, remove o backup automático diário e as senhas protegidas, mas mantém o histórico e as cópias locais de backup.
-
-**Assinatura digital:** o instalador e o programa não são assinados. Em computadores com o *Controle Inteligente de Aplicativos* do Windows 11 ativado, ou com políticas corporativas de controle de aplicativos, o Windows pode bloquear a instalação. Para distribuição ampla, assine `dist\*.exe` (e, idealmente, o `eSUS Backup.exe` antes de empacotar) com um certificado de assinatura de código usando `signtool`. Em computadores comuns, o SmartScreen pode exibir "O Windows protegeu o computador"; nesse caso, use **Mais informações › Executar assim mesmo**.
-
-## Gerar o aplicativo
-
-No terminal, dentro desta pasta:
+### Compilar e executar
 
 ```powershell
 mvn package
 java -jar target\esus-backup-transfer-1.0.0.jar
 ```
 
-O JAR com dependências será criado em `target/esus-backup-transfer-1.0.0.jar`.
-Na instalação de desenvolvimento deste projeto, também é possível iniciar com duplo clique em `executar.bat`; o script usa Java 17 e mantém a janela aberta se ocorrer um erro.
+### Gerar o instalador
 
-## Enviar para NAS ou unidade de rede
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+```
 
-O bloco **Destino compartilhado** permanece visível em todas as abas e configura o local usado pelo envio de backup existente, pela geração do backup e pelo agendamento. Selecione **NAS / Unidade de rede** e indique o destino: uma unidade mapeada (por exemplo `Z:\Backups`) ou um caminho UNC (por exemplo `\\servidor\compartilhamento\Backups`). Para usar outra conta no compartilhamento, abra a aba **Credenciais de rede** e informe usuário e senha SMB. A senha é usada na tentativa manual e removida da memória ao terminar; quando necessária ao agendamento, ela é protegida pelo Windows. Sem credenciais, o aplicativo usa a sessão atual do Windows. Cada envio cria uma pasta exclusiva com data e hora.
+O script compila o JAR, monta o programa com um Java reduzido embutido (`jpackage`) e gera `dist\eSUS-Backup-Setup-<versão>.exe`. A versão vem do `pom.xml`, e o ícone é o `backup-postgres.ico` da raiz. JDK, Maven e Inno Setup são localizados automaticamente (ou pelas variáveis `JAVA_HOME`, `MAVEN_HOME` e `ISCC`).
 
-## Gerar backup do e-SUS
+O instalador fica em português, instala por usuário sem pedir senha de administrador (quem tiver permissão pode instalar para todos), cria atalhos e atualiza a versão anterior mantendo as configurações.
 
-Na aba **Gerar e enviar backup**, selecione `pg_dump.exe` da instalação do e-SUS (o aplicativo tenta localizar a instalação automaticamente) e confirme banco `esus`, usuário `postgres` e porta `5433` ou ajuste os valores conforme a instalação. O destino é o que aparece no bloco **Destino compartilhado**, sempre visível acima das abas. A senha é lida automaticamente de `C:\Program Files\e-SUS\webserver\config\application.properties` quando a configuração corresponde aos valores padrão; se o arquivo não estiver disponível, informe-a no campo opcional. **Gerar e enviar backup do e-SUS** cria um arquivo PostgreSQL no formato custom, mantém uma cópia local e envia outra ao destino compartilhado. O serviço PostgreSQL do e-SUS precisa estar ativo.
+O GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) gera o instalador a cada alteração e, quando uma tag `v*` é enviada, publica a versão em *Releases*.
 
-## Agendar backup diário
+## Licença
 
-Na aba **Agendamento diário**, informe o horário no formato `HH:mm` e clique em **Agendar diariamente**. O aplicativo registra uma tarefa no Agendador de Tarefas do Windows para executar como o mesmo usuário do Windows. O computador precisa estar ligado e o usuário conectado. O agendamento usa o destino compartilhado e as configurações de banco das outras abas. Se o destino for Google Drive, faça antes um envio manual e conclua a autorização da conta Google. A senha do banco e, se informada, a senha SMB são protegidas pelo DPAPI do Windows para esse usuário e não são gravadas nas preferências do aplicativo. As execuções e erros ficam em `%APPDATA%\eSUSBackupTransfer\scheduled.log`; as cópias locais ficam na pasta configurada na tela. Use **Remover agendamento** para apagar a tarefa e os segredos protegidos.
+[MIT](LICENSE) © Júnior Menezes
 
-Os dados de conexão PostgreSQL padrão foram identificados no serviço original fornecido e podem variar entre instalações/versões. O aplicativo lê a senha do arquivo de configuração local do e-SUS em tempo de execução; não incorpora a senha ao JAR nem tenta obtê-la dos logs.
+---
 
-## Configurar o Google Drive
-
-1. No Google Cloud Console, crie ou selecione um projeto e ative a **Google Drive API**.
-2. Configure a tela de consentimento OAuth e crie um ID do cliente do tipo **Aplicativo para computador (Desktop app)**.
-3. Baixe o JSON do cliente OAuth e selecione esse arquivo no aplicativo.
-4. No primeiro envio, o navegador padrão será aberto para autenticação e autorização da conta Google.
-5. Opcionalmente, informe o ID de uma pasta criada anteriormente pelo próprio aplicativo para usá-la como pasta pai. Sem esse ID, a pasta de backup é criada na raiz do Meu Drive.
-
-O token OAuth fica em `%USERPROFILE%\.esus-backup-transfer\tokens`. O aplicativo solicita o escopo `drive.file`, limitado aos arquivos que ele cria ou que o usuário abre com ele.
-
-## Observações
-
-- A estrutura de subpastas da origem é preservada no destino.
-- No Google Drive, a pasta de envio pode ser compartilhada usando o link mostrado ao concluir, conforme as permissões da conta Google.
-- Não apague a origem até confirmar que o envio terminou e que o backup está acessível no destino.
+Desenvolvido por **Júnior Menezes**. Gostou? Apoie o projeto com um PIX: `juniorjmenezes@gmail.com`
